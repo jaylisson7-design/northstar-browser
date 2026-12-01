@@ -1,0 +1,44 @@
+name: Build Northstar Browser for macOS
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # GitHub-hosted macOS is required because DMG creation uses Apple's hdiutil.
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Check source syntax
+        run: npm run check
+
+      - name: Build Apple Silicon DMG
+        run: npm run dist:mac:arm64
+
+      - name: Build Intel DMG
+        run: npm run dist:mac:x64
+
+      - name: Upload macOS disk images
+        uses: actions/upload-artifact@v4
+        with:
+          name: Northstar-Browser-macOS-DMGs
+          path: release/*.dmg
+          if-no-files-found: error
+          compression-level: 0
